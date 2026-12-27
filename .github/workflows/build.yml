@@ -39,7 +39,13 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           shasum -a 256 build/CC-Yapboard.ipa
-          gh release create "$GITHUB_REF_NAME" build/CC-Yapboard.ipa --title "CC Yapboard ${GITHUB_REF_NAME#v}" --notes-file docs/release-notes.md
+          TITLE="CC Yapboard ${GITHUB_REF_NAME#v}"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "$TITLE" --notes-file docs/release-notes.md
+            gh release upload "$GITHUB_REF_NAME" build/CC-Yapboard.ipa --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" build/CC-Yapboard.ipa --title "$TITLE" --notes-file docs/release-notes.md
+          fi
   screens:
     if: github.event_name == 'push' && github.ref_type != 'tag'
     runs-on: macos-26
