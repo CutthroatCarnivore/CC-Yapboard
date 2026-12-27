@@ -1,0 +1,86 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+    inputs:
+      accuracy: { type: boolean, default: true, description: Measure transcription accuracy }
+permissions:
+  contents: write
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version && brew install xcodegen
+      - name: Core tests
+        run: swift test --package-path YapKit --filter YapCoreTests
+      - name: Make project
+        run: mkdir -p build && xcodegen
+      - name: Unsigned IPA
+        run: |
+          set -o pipefail
+          VERSION=1.0.0; [[ "$GITHUB_REF_TYPE" == tag ]] && VERSION="${GITHUB_REF_NAME#v}"
+          xcodebuild -project Yapboard.xcodeproj -scheme Yapboard -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO MARKETING_VERSION=$VERSION CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER \
+            build | grep -E "error:|warning: .*(Yap|App/|Keyboard/)|BUILD" 
+          mkdir -p build/Payload && cp -R build/dd/Build/Products/Release-iphoneos/Yapboard.app build/Payload/
+          test -d build/Payload/Yapboard.app/PlugIns/YapboardKeyboard.appex
+          (cd build && zip -qry CC-Yapboard.ipa Payload) && ls -lh build/CC-Yapboard.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: CC-Yapboard, path: build/CC-Yapboard.ipa }
+      - name: Release
+        if: github.ref_type == 'tag'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          shasum -a 256 build/CC-Yapboard.ipa
+          gh release create "$GITHUB_REF_NAME" build/CC-Yapboard.ipa --title "CC Yapboard ${GITHUB_REF_NAME#v}" --notes-file docs/release-notes.md
+  screens:
+    if: github.ref_type != 'tag'
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && mkdir -p build && xcodegen
+      - name: Try the keyboard in a simulator
+        run: |
+          set -o pipefail
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone 17 Pro') and 'Max' not in x['name']][-1])")
+          xcodebuild -project Yapboard.xcodeproj -scheme Yapboard -destination "id=$UDID" -derivedDataPath build/dd build-for-testing | grep -E "error:|BUILD"
+          xcrun simctl boot $UDID && xcrun simctl bootstatus $UDID
+          xcrun simctl install $UDID build/dd/Build/Products/Debug-iphonesimulator/Yapboard.app
+          xcrun simctl spawn $UDID defaults write -g AppleKeyboards -array com.cutthroatcarnivore.yapboard.keyboard "en_US@sw=QWERTY;hw=Automatic"
+          xcrun simctl shutdown $UDID && xcrun simctl boot $UDID && xcrun simctl bootstatus $UDID
+          xcodebuild -project Yapboard.xcodeproj -scheme Yapboard -destination "id=$UDID" -derivedDataPath build/dd -resultBundlePath build/r.xcresult test-without-building | grep -vE "^    t = |^$" | tail -150
+      - name: Pictures
+        if: always()
+        run: xcrun xcresulttool export attachments --path build/r.xcresult --output-path build/shots && ls build/shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots, path: build/shots }
+  accuracy:
+    if: github.event_name == 'workflow_dispatch' && inputs.accuracy
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get LibriSpeech clips with known transcripts
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, urllib.request
+          os.makedirs("clips")
+          u = "https://datasets-server.huggingface.co/rows?dataset=hf-internal-testing/librispeech_asr_dummy&config=clean&split=validation&offset=0&length=40"
+          for r in json.load(urllib.request.urlopen(u))["rows"]:
+              row, i = r["row"], r["row_idx"]
+              urllib.request.urlretrieve(row["audio"][0]["src"], "x")
+              subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEI16@16000", "-c", "1", "x", f"clips/{i:03}.wav"], check=True)
+              open(f"clips/{i:03}.txt", "w").write(row["text"])
+          PY
+      - run: swift build -c release --package-path YapKit --product yapeval
+      - run: YapKit/.build/release/yapeval clips accurate
+      - run: YapKit/.build/release/yapeval clips quick
