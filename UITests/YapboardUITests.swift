@@ -26,11 +26,16 @@ final class YapboardUITests: XCTestCase {
         app.buttons["Open Settings"].tap()
         let prefs = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         XCTAssertTrue(prefs.wait(for: .runningForeground, timeout: 20))
-        sleep(2)
+        sleep(8)
         shot("settings-app")
         let row = prefs.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Keyboards'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), prefs.debugDescription)
-        row.tap()
+        for _ in 0..<5 {
+            if row.exists && row.isHittable { row.tap(); break }
+            sleep(3)
+        }
+        sleep(2)
+        shot("settings-keyboards")
         for name in ["Yapboard", "Allow Full Access"] {
             let toggle = prefs.switches.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
             XCTAssertTrue(toggle.waitForExistence(timeout: 10), prefs.debugDescription)
