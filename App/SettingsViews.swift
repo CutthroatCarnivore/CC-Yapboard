@@ -140,6 +140,8 @@ struct SetupView: View {
                 step(2, "Turn on **Yapboard**")
                 step(3, "Turn on **Allow Full Access** to use voice and save your vibe from the keyboard")
                 step(4, "In any chat, hold the **globe** key and pick Yapboard")
+                Text("Don’t see Keyboards? Go to General, Keyboard, Keyboards, Add New Keyboard, and pick CC Yapboard.")
+                    .font(.footnote).foregroundStyle(Color.ccSmoke)
                 Button("Open Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 }

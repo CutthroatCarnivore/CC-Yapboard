@@ -23,27 +23,35 @@ final class YapboardUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-tab", "setup"]
         app.launch()
-        app.buttons["Open Settings"].tap()
         let prefs = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
-        XCTAssertTrue(prefs.wait(for: .runningForeground, timeout: 20))
-        sleep(8)
-        shot("settings-app")
-        let row = prefs.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Keyboards'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), prefs.debugDescription)
-        for _ in 0..<5 {
-            if row.exists && row.isHittable { row.tap(); break }
+        prefs.launch()
+        sleep(6)
+        func open(_ label: String) {
+            let row = prefs.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT elementType IN {2, 9999}", label))
+                .allElementsBoundByIndex.last { $0.isHittable }
+            guard let row else { shot("missing-\(label)"); return XCTFail("No \(label): " + prefs.debugDescription) }
+            row.tap()
             sleep(3)
         }
+        open("General")
+        prefs.swipeUp()
         sleep(2)
-        shot("settings-keyboards")
-        for name in ["Yapboard", "Allow Full Access"] {
-            let toggle = prefs.switches.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
-            XCTAssertTrue(toggle.waitForExistence(timeout: 10), prefs.debugDescription)
-            if toggle.value as? String != "1" { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap() }
+        open("Keyboard")
+        open("Keyboards")
+        open("Add New Keyboard")
+        shot("settings-add")
+        let ours = prefs.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Yapboard'")).firstMatch
+        for _ in 0..<8 where !(ours.exists && ours.isHittable) { prefs.swipeUp() }
+        ours.tap()
+        sleep(3)
+        open("Yapboard")
+        let access = prefs.switches.firstMatch
+        if access.waitForExistence(timeout: 5) {
+            access.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
             let allow = prefs.alerts.buttons["Allow"]
-            if allow.waitForExistence(timeout: 3) { allow.tap() }
-            sleep(1)
+            if allow.waitForExistence(timeout: 4) { allow.tap() }
         }
+        sleep(2)
         shot("settings-on")
         app.activate()
         let field = app.descendants(matching: .any)["tryit"].firstMatch

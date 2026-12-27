@@ -11,6 +11,7 @@ permissions:
   contents: write
 jobs:
   ipa:
+    if: github.event_name == 'push'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -40,7 +41,7 @@ jobs:
           shasum -a 256 build/CC-Yapboard.ipa
           gh release create "$GITHUB_REF_NAME" build/CC-Yapboard.ipa --title "CC Yapboard ${GITHUB_REF_NAME#v}" --notes-file docs/release-notes.md
   screens:
-    if: github.ref_type != 'tag'
+    if: github.event_name == 'push' && github.ref_type != 'tag'
     runs-on: macos-26
     timeout-minutes: 45
     steps:

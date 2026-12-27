@@ -80,12 +80,16 @@ public actor Scribe {
     }
 
     /// `language` is a code like "en" or "es"; nil detects it.
-    public func transcribe(_ file: URL, language: String? = nil, onText: @escaping @Sendable (String) -> Void = { _ in }) async throws -> YapTranscript {
+    public func transcribe(_ file: URL, language: String? = nil, style: String? = nil, onText: @escaping @Sendable (String) -> Void = { _ in }) async throws -> YapTranscript {
         guard let kit else { throw CocoaError(.featureUnsupported) }
+        // A short, properly written example keeps capitals and punctuation in the output.
+        let example = style.flatMap { text in
+            kit.tokenizer.map { tokenizer in tokenizer.encode(text: " " + text).filter { $0 < tokenizer.specialTokens.specialTokenBegin } }
+        }
         let options = DecodingOptions(
             task: .transcribe, language: language, temperature: 0, temperatureFallbackCount: 5,
             usePrefillPrompt: true, detectLanguage: language == nil, skipSpecialTokens: true,
-            withoutTimestamps: false, suppressBlank: true, chunkingStrategy: .vad)
+            withoutTimestamps: false, promptTokens: example, suppressBlank: true, chunkingStrategy: .vad)
         let results = try await kit.transcribe(audioPath: file.path, decodeOptions: options) { part in
             onText(part.text)
             return nil
