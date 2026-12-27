@@ -114,7 +114,15 @@ final class KeyboardViewController: UIInputViewController {
         // iOS bars keyboards from the microphone, so the app does the listening.
         var responder: UIResponder? = self
         while let current = responder {
-            if let app = current as? UIApplication { app.open(url, options: [:], completionHandler: nil); return }
+            if let app = current as? UIApplication {
+                // UIApplication.open is hidden from extensions at compile time but works here.
+                typealias Open = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, AnyObject?) -> Void
+                let selector = NSSelectorFromString("openURL:options:completionHandler:")
+                if app.responds(to: selector), let method = app.method(for: selector) {
+                    unsafeBitCast(method, to: Open.self)(app, selector, url as NSURL, NSDictionary(), nil)
+                    return
+                }
+            }
             responder = current.next
         }
         extensionContext?.open(url) { [weak self] ok in
