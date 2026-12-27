@@ -83,5 +83,39 @@ final class YapboardUITests: XCTestCase {
         sleep(8)
         shot("keyboard-cooked")
         XCTAssertTrue((field.value as? String ?? "").contains("bussin"), field.value as? String ?? "")
+
+        // The mic key hands off to the app, which starts listening.
+        app.buttons["Talk"].firstMatch.tap()
+        let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
+        if ask.waitForExistence(timeout: 8) { ask.tap() }
+        let listening = app.staticTexts["Listening"].waitForExistence(timeout: 8)
+        shot("talk-from-keyboard")
+        XCTAssertTrue(listening, "The keyboard mic did not start the app listening")
+
+        // A transcript sent from the app drops into the text field.
+        app.terminate()
+        app.launchArguments = ["-tab", "talk", "-demo", "YES"]
+        app.launch()
+        app.buttons["To keyboard"].tap()
+        app.tabBars.buttons["Setup"].tap()
+        field.tap()
+        XCTAssertTrue(app.buttons["Drop it"].waitForExistence(timeout: 8))
+        shot("drop-ready")
+        app.buttons["Drop it"].tap()
+        sleep(1)
+        shot("dropped")
+        XCTAssertTrue((field.value as? String ?? "").hasPrefix("the tacos were bussin, no cap."), field.value as? String ?? "")
+    }
+
+    func testTranscribesInTheApp() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-tab", "talk", "-model", "openai_whisper-base", "-sample", "/tmp/jfk.wav"]
+        app.launch()
+        let plain = app.buttons["What I said"]
+        let done = plain.waitForExistence(timeout: 240)
+        if done { plain.tap(); sleep(1) }
+        shot("transcribed")
+        XCTAssertTrue(done)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] 'ask not what your country can do for you'")).firstMatch.exists)
     }
 }

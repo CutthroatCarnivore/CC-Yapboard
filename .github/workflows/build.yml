@@ -54,6 +54,7 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone 17 Pro') and 'Max' not in x['name']][-1])")
           xcodebuild -project Yapboard.xcodeproj -scheme Yapboard -destination "id=$UDID" -derivedDataPath build/dd build-for-testing | grep -E "error:|BUILD"
           xcrun simctl boot $UDID && xcrun simctl bootstatus $UDID
+          curl -sSfLo /tmp/jfk.wav https://github.com/argmaxinc/argmax-oss-swift/raw/v1.2.0/Tests/WhisperKitTests/Resources/jfk.wav
           xcodebuild -project Yapboard.xcodeproj -scheme Yapboard -destination "id=$UDID" -derivedDataPath build/dd -resultBundlePath build/r.xcresult test-without-building | grep -vE "^    t = |^$" | tail -150
       - name: Pictures
         if: always()
@@ -83,5 +84,9 @@ jobs:
               open(f"clips/{i:03}.txt", "w").write(row["text"])
           PY
       - run: swift build -c release --package-path YapKit --product yapeval
-      - run: YapKit/.build/release/yapeval clips accurate
+      - name: Extra checks in Spanish and on silence
+        run: |
+          curl -sSfLo es.wav https://github.com/argmaxinc/argmax-oss-swift/raw/v1.2.0/Tests/WhisperKitTests/Resources/es_test_clip.wav
+          python3 -c "import wave,random,struct;w=wave.open('quiet.wav','wb');w.setparams((1,2,16000,0,'NONE',''));w.writeframes(b''.join(struct.pack('<h',random.randint(-30,30)) for _ in range(80000)))"
+      - run: YapKit/.build/release/yapeval clips accurate es.wav quiet.wav
       - run: YapKit/.build/release/yapeval clips quick

@@ -19,21 +19,24 @@ func distance(_ a: [String], _ b: [String]) -> Int {
 
 let folder = URL(fileURLWithPath: CommandLine.arguments[1])
 let model: YapModel = CommandLine.arguments.count > 2 && CommandLine.arguments[2] == "quick" ? .quick : .accurate
-let setups: [(String, String?, String?)] = [("auto", nil, nil), ("en", "en", nil), ("en+style", "en", "Hello, Mr. Smith. Did you get my message? I'm on my way."), ("auto+style", nil, "Hello, Mr. Smith. Did you get my message? I'm on my way.")]
 let scribe = Scribe(base: FileManager.default.temporaryDirectory.appendingPathComponent("yapmodels"))
 try await scribe.prepare(model)
 let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).filter { $0.pathExtension == "wav" }.sorted { $0.path < $1.path }
-for (name, language, style) in model == .quick ? Array(setups.prefix(1)) : setups {
 var wrong = 0, total = 0, plain = 0
 let start = Date()
 for file in files {
     let truth = words(try String(contentsOf: file.deletingPathExtension().appendingPathExtension("txt"), encoding: .utf8))
-    let result = try await scribe.transcribe(file, language: language, style: style)
+    let result = try await scribe.transcribe(file)
     let miss = distance(truth, words(result.text))
     wrong += miss; total += truth.count
     if !result.text.contains(where: \.isUppercase) { plain += 1 }
     if miss > 1 { print("  want: \(truth.joined(separator: " "))") }
     print("\(miss)/\(truth.count) [\(result.language)] \(result.text)")
 }
-print(String(format: "RESULT %@ / %@ clips=%d words=%d wrong=%d WER=%.2f%% uncapitalized=%d seconds=%.0f", model.name, name, files.count, total, wrong, 100 * Double(wrong) / Double(max(total, 1)), plain, Date().timeIntervalSince(start)))
+print(String(format: "RESULT %@ clips=%d words=%d wrong=%d WER=%.2f%% uncapitalized=%d seconds=%.0f", model.name, files.count, total, wrong, 100 * Double(wrong) / Double(max(total, 1)), plain, Date().timeIntervalSince(start)))
+
+// Extra files after the model name are just transcribed and printed.
+for path in CommandLine.arguments.dropFirst(3) {
+    let result = try await scribe.transcribe(URL(fileURLWithPath: path))
+    print("EXTRA \((path as NSString).lastPathComponent) [\(result.language)] <\(result.text)>")
 }

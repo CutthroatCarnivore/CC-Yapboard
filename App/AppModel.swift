@@ -42,6 +42,7 @@ final class AppModel: ObservableObject {
             genZ = Converter(settings).cook(transcript!.text)
             phase = .done
         }
+        if let path = defaults.string(forKey: "sample") { transcribe(URL(fileURLWithPath: path)) }
         #endif
     }
 

@@ -80,9 +80,12 @@ public actor Scribe {
     }
 
     /// `language` is a code like "en" or "es"; nil detects it.
-    public func transcribe(_ file: URL, language: String? = nil, style: String? = nil, onText: @escaping @Sendable (String) -> Void = { _ in }) async throws -> YapTranscript {
+    public func transcribe(_ file: URL, language: String? = nil, onText: @escaping @Sendable (String) -> Void = { _ in }) async throws -> YapTranscript {
         guard let kit else { throw CocoaError(.featureUnsupported) }
+        var language = language
+        if language == nil { language = try? await kit.detectLanguage(audioPath: file.path).language }
         // A short, properly written example keeps capitals and punctuation in the output.
+        let style = Self.styles[language ?? ""]
         let example = style.flatMap { text in
             kit.tokenizer.map { tokenizer in tokenizer.encode(text: " " + text).filter { $0 < tokenizer.specialTokens.specialTokenBegin } }
         }
@@ -96,9 +99,15 @@ public actor Scribe {
         }
         let segments = results.flatMap(\.segments).sorted { $0.start < $1.start }
             .map { YapSegment(start: Double($0.start), end: Double($0.end), text: Self.tidy($0.text)) }
-            .filter { !$0.text.isEmpty }
+            // On silence Whisper can echo the example instead of hearing nothing.
+            .filter { segment in !segment.text.isEmpty && style?.contains(segment.text) != true }
         return YapTranscript(text: segments.map(\.text).joined(separator: " "), language: results.first?.language ?? language ?? "en", segments: segments)
     }
+
+    static let styles = [
+        "en": "Hello, Mr. Smith. Did you get my message? I'm on my way.",
+        "es": "Hola, señor García. ¿Recibió mi mensaje? Ya voy en camino."
+    ]
 
     /// Drops leftover tokens and Whisper's "[BLANK_AUDIO]" style notes.
     static func tidy(_ text: String) -> String {
