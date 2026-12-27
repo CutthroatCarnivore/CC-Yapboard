@@ -23,20 +23,36 @@ final class YapboardUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-tab", "setup"]
         app.launch()
+        app.buttons["Open Settings"].tap()
+        let prefs = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        XCTAssertTrue(prefs.wait(for: .runningForeground, timeout: 20))
+        sleep(2)
+        shot("settings-app")
+        let row = prefs.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Keyboards'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), prefs.debugDescription)
+        row.tap()
+        for name in ["Yapboard", "Allow Full Access"] {
+            let toggle = prefs.switches.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+            XCTAssertTrue(toggle.waitForExistence(timeout: 10), prefs.debugDescription)
+            if toggle.value as? String != "1" { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap() }
+            let allow = prefs.alerts.buttons["Allow"]
+            if allow.waitForExistence(timeout: 3) { allow.tap() }
+            sleep(1)
+        }
+        shot("settings-on")
+        app.activate()
         let field = app.descendants(matching: .any)["tryit"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 20))
         field.tap()
         sleep(3)
-        shot("keyboard-open")
-        for _ in 0..<3 where !app.buttons["Let it cook"].exists {
-            let next = app.buttons["Next keyboard"]
+        for _ in 0..<4 where !app.buttons["Let it cook"].exists {
+            let next = app.buttons.matching(NSPredicate(format: "label IN {'Next keyboard', 'Next Keyboard', 'Emoji'}")).firstMatch
             guard next.exists else { break }
-            next.tap(); sleep(2)
+            next.tap(); sleep(3)
         }
         shot("keyboard-active")
         guard app.buttons["Let it cook"].waitForExistence(timeout: 5) else {
-            print(app.debugDescription)
-            return XCTFail("Yapboard is not on screen")
+            return XCTFail("Yapboard is not on screen: " + app.debugDescription)
         }
         func press(_ text: String) {
             for ch in text {
