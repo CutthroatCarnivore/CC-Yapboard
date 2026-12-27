@@ -85,7 +85,7 @@ public actor Scribe {
         var language = language
         if language == nil { language = try? await kit.detectLanguage(audioPath: file.path).language }
         // A short, properly written example keeps capitals and punctuation in the output.
-        let style = Self.styles[language ?? ""]
+        let style = loaded == .accurate ? Self.styles[language ?? ""] : nil
         let example = style.flatMap { text in
             kit.tokenizer.map { tokenizer in tokenizer.encode(text: " " + text).filter { $0 < tokenizer.specialTokens.specialTokenBegin } }
         }

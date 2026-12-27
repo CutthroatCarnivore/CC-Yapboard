@@ -34,7 +34,7 @@ targets:
         UIUserInterfaceStyle: Dark
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
-        NSMicrophoneUsageDescription: Yapboard records you only while you hold a recording open, and turns it into text on your iPhone.
+        NSMicrophoneUsageDescription: Yapboard records only after you tap the mic, and turns it into text on this iPhone.
         CFBundleURLTypes:
           - CFBundleURLName: com.cutthroatcarnivore.yapboard
             CFBundleURLSchemes: [ccyapboard]
