@@ -22,7 +22,7 @@ final class KeyboardViewController: UIInputViewController {
 
     private let stripLabel = UILabel()
     private let stripText = UILabel()
-    private let mic = Key("", symbol: "mic.fill", label: "Talk", style: .cook)
+    private let mic = Key("", symbol: "mic.fill", label: "Speak", style: .cook)
     private let leftAction = Key("Undo", style: .tool, font: Brand.display(16, .bold))
     private let rightAction = Key("Auto", style: .tool, font: Brand.display(16, .bold))
     private var vibes: [Key] = []
@@ -111,6 +111,10 @@ final class KeyboardViewController: UIInputViewController {
     private func talk() {
         guard hasFullAccess else { return say("Turn on Full Access in Settings to use voice") }
         guard let url = URL(string: "ccyapboard://talk") else { return }
+        // If the app opens, this keyboard goes away and nobody sees the hint.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            if self?.view.window != nil { self?.say("Open CC Yapboard and tap Start talking") }
+        }
         // iOS bars keyboards from the microphone, so the app does the listening.
         var responder: UIResponder? = self
         while let current = responder {
@@ -125,9 +129,7 @@ final class KeyboardViewController: UIInputViewController {
             }
             responder = current.next
         }
-        extensionContext?.open(url) { [weak self] ok in
-            if !ok { DispatchQueue.main.async { self?.say("Open CC Yapboard and tap the mic there") } }
-        }
+        extensionContext?.open(url)
     }
 
     private func leftTapped() {

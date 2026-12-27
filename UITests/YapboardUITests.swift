@@ -85,7 +85,18 @@ final class YapboardUITests: XCTestCase {
         XCTAssertTrue((field.value as? String ?? "").contains("bussin"), field.value as? String ?? "")
 
         // The mic key hands off to the app, which starts listening.
-        app.buttons["Talk"].firstMatch.tap()
+        prefs.terminate()
+        prefs.launch()
+        sleep(4)
+        prefs.searchFields.firstMatch.tap()
+        sleep(3)
+        shot("other-app")
+        XCTAssertTrue(prefs.buttons["Speak"].waitForExistence(timeout: 8), prefs.debugDescription)
+        prefs.buttons["Speak"].tap()
+        sleep(1)
+        shot("speak-1s")
+        sleep(1)
+        shot("speak-2s")
         let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
         if ask.waitForExistence(timeout: 8) { ask.tap() }
         let listening = app.staticTexts["Listening"].waitForExistence(timeout: 8)
