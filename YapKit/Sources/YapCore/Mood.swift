@@ -42,7 +42,7 @@ public enum Mood: CaseIterable, Sendable {
     }
 
     /// 🫩 only draws on iOS 18.4 and later; older phones would show an empty box.
-    static let tiredFace: String = {
+    public static let tiredFace: String = {
         if #available(iOS 18.4, macOS 15.4, *) { return "🫩" }
         return "😮‍💨"
     }()

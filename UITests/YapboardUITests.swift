@@ -16,6 +16,7 @@ final class YapboardUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts.firstMatch.waitForExistence(timeout: 20))
             sleep(1)
             shot("\(tab)-\(demo)")
+            if tab == "vibe" { app.swipeUp(); sleep(1); shot("cheatsheet") }
         }
     }
 

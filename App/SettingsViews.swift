@@ -30,20 +30,35 @@ struct VibeView: View {
                 Toggle("Convert as I type", isOn: $model.settings.auto)
                 Toggle("Fix my typos", isOn: $model.settings.autocorrect)
                 Toggle("Keep names capitalized", isOn: $model.settings.keepNames)
-                Toggle(isOn: $model.settings.emoji) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Emoji on Unhinged")
-                        Text("😭 💀 that’s funny   💔 damn, bro   🫩 so done").font(.footnote).foregroundStyle(Color.ccSmoke)
-                    }
-                }
+                Toggle("Emoji on Unhinged", isOn: $model.settings.emoji)
             }
             .foregroundStyle(Color.ccBone)
+            Card {
+                Text("Emoji cheat sheet").font(.cc(22)).foregroundStyle(Color.ccBone)
+                meaning("😭", "I’m weak", "It’s hilarious, or you’re being dramatic: “I’m so hungry 😭”")
+                meaning("💀", "I’m dead", "It’s funny, or secondhand embarrassment: “bro really said that 💀”")
+                meaning("💔", "Damn, bro", "Something small and tragic: “they out of Ghost grape 💔”")
+                meaning(Mood.tiredFace, "I’m so done", "Burned out, or not this again: “he’s yapping again \(Mood.tiredFace)”")
+                Text("Let it cook picks the one that fits. Serious messages don’t get one.")
+                    .font(.footnote).foregroundStyle(Color.ccSmoke)
+            }
             Text(SmartCook.isAvailable
                  ? "Let it cook uses Apple Intelligence on this iPhone to rewrite the whole message."
                  : "Turn on Apple Intelligence and Let it cook rewrites the whole message. Without it, you get the slang list.")
                 .font(.footnote).foregroundStyle(Color.ccSmoke)
         }
         .onAppear { model.reload() }
+    }
+
+    private func meaning(_ emoji: String, _ name: String, _ use: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Text(emoji).font(.system(size: 32))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(.body.weight(.semibold)).foregroundStyle(Color.ccBone)
+                Text(use).font(.footnote).foregroundStyle(Color.ccSmoke)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func preview(_ vibe: Vibe) -> String {
