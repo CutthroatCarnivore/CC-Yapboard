@@ -4,6 +4,8 @@ An iPhone keyboard that turns what you type or say into Gen Z. By **Cutthroat Ca
 
 **Turn it on:** Settings, General, Keyboard, Keyboards, Add New Keyboard, **CC Yapboard**. Then tap it and turn on **Allow Full Access** so the mic key works.
 
+**New in 1.0.1:** Unhinged picks its emoji by what you're saying. 😭 and 💀 for funny, 💔 for a letdown, 🫩 for so done. Messages about a death or serious illness get no jokes or emoji added.
+
 **What's in it**
 - Converts as you type, with Undo and three vibes: Lowkey, Highkey, Unhinged
 - **LET IT COOK** rewrites the whole message

@@ -30,7 +30,12 @@ struct VibeView: View {
                 Toggle("Convert as I type", isOn: $model.settings.auto)
                 Toggle("Fix my typos", isOn: $model.settings.autocorrect)
                 Toggle("Keep names capitalized", isOn: $model.settings.keepNames)
-                Toggle("Emoji on Unhinged", isOn: $model.settings.emoji)
+                Toggle(isOn: $model.settings.emoji) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Emoji on Unhinged")
+                        Text("😭 💀 that’s funny   💔 damn, bro   🫩 so done").font(.footnote).foregroundStyle(Color.ccSmoke)
+                    }
+                }
             }
             .foregroundStyle(Color.ccBone)
             Text(SmartCook.isAvailable

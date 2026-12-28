@@ -23,7 +23,7 @@ When you sign it, keep the keyboard extension. Some signers offer to strip exten
 - **Type like normal.** Words flip when you hit space. **Undo** brings back what you typed.
 - **LET IT COOK** rewrites the whole message. With Apple Intelligence on, it uses Apple's on-device model. Otherwise it uses the slang list.
 - **Mic key:** opens the app and starts listening. Tap **Done talking**, swipe back to your chat, tap **Drop it**. iOS doesn't let keyboards use the microphone, so the app has to do it.
-- **Lowkey, Highkey, Unhinged** set how far it goes.
+- **Lowkey, Highkey, Unhinged** set how far it goes. On Unhinged, LET IT COOK picks an emoji that fits: 😭 💀 funny, 💔 letdown, 🫩 so done.
 - **Lingo** tab: add your own swaps or turn off slang you hate.
 - **Talk** tab: record, or pick an audio or video file. Export as text or SRT subtitles.
 

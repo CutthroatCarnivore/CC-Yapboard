@@ -213,23 +213,22 @@ public final class Converter: @unchecked Sendable {
     public func cook(_ text: String, take: Int = 0) -> String {
         var body = convert(text.trimmingCharacters(in: .whitespacesAndNewlines))
         while let last = body.last, last == "." || last.isWhitespace { body.removeLast() }
-        return body.isEmpty ? "" : body + ending(for: body, take: take)
+        return body.isEmpty ? "" : body + ending(for: body, mood: Mood(of: text), take: take)
     }
 
-    public func ending(for body: String, take: Int) -> String {
+    public func ending(for body: String, mood: Mood, take: Int) -> String {
         let signedOff = ["no cap", "fr", "fr fr", "ngl", "tbh"].contains { body.lowercased().hasSuffix($0) }
         let question = body.hasSuffix("?")
+        let hasEmoji = body.unicodeScalars.last.map { $0.properties.isEmojiPresentation || $0.value == 0xFE0F } ?? false
+        if mood == .serious || hasEmoji { return "" }
         switch settings.vibe {
         case .lowkey: return ""
         case .highkey:
             if signedOff || question { return "" }
             return [" ngl", " fr", " no cap"][take % 3]
         case .unhinged:
-            if question { return settings.emoji ? " 😭" : "" }
-            if signedOff { return settings.emoji ? " 💀" : "" }
-            return settings.emoji
-                ? [" no cap fr fr 💀", " it's giving main character ✨", " chat are we cooked 😭"][take % 3]
-                : [" no cap fr fr", " it's giving main character", " chat are we cooked"][take % 3]
+            let emoji = settings.emoji ? " " + mood.emoji(take: take) : ""
+            return question || signedOff ? emoji : " " + mood.signOff(take: take) + emoji
         }
     }
 }

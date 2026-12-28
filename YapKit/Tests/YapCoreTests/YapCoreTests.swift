@@ -37,6 +37,27 @@ final class YapCoreTests: XCTestCase {
         XCTAssertEqual(make(.highkey).cook("   "), "")
     }
 
+    func testEmojiMatchesTheMood() {
+        let c = make(.unhinged)
+        for (text, emoji) in [("They're out of Ghost grape", "💔"), ("He's talking again", Mood.tiredFace), ("I got no sleep", Mood.tiredFace),
+                              ("Bro really said that", "💀"), ("I'm so hungry", "😭")] {
+            for take in 0..<4 { XCTAssertTrue(c.cook(text, take: take).hasSuffix(emoji), c.cook(text, take: take)) }
+        }
+        XCTAssertTrue(c.cook("That was hilarious", take: 0).hasSuffix("💀"))
+        XCTAssertTrue(c.cook("That was hilarious", take: 1).hasSuffix("😭"))
+        XCTAssertEqual(c.cook("lol 😭"), "lol 😭")
+        XCTAssertFalse(make(.highkey).cook("They sold out").contains("💔"))
+    }
+
+    func testNoJokesOnSeriousMessages() {
+        for vibe in Vibe.allCases {
+            XCTAssertEqual(make(vibe).cook("My grandpa passed away").lowercased(), "my grandpa passed away")
+        }
+        var s = YapSettings(); s.vibe = .unhinged
+        XCTAssertTrue(SmartCook.instructions(s, for: "She died last night", take: 0).contains("no jokes"))
+        XCTAssertTrue(SmartCook.instructions(s, for: "They ran out", take: 0).contains("💔"))
+    }
+
     /// Replays the edits against a fake text field, the way the keyboard does.
     private func play(_ text: String, _ c: Converter, buffer: inout YapBuffer, field: inout String) {
         for ch in text { apply(buffer.type(String(ch), with: c), &field) }
