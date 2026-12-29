@@ -10,7 +10,7 @@ An iPhone keyboard that turns what you type or say into Gen Z.
 
 ## Install
 
-1. Download `CC-Yapboard.ipa` from [Releases](../../releases/latest).
+1. Download [CC-Yapboard-Offline-1.0.1.ipa](https://github.com/CutthroatCarnivore/CC-Yapboard/releases/download/v1.0.1/CC-Yapboard-Offline-1.0.1.ipa) (583 MiB). Both speech models are included.
 2. Sign and install it with Feather, Sideloadly or AltStore. It needs iOS 17 or newer.
 3. On the iPhone: **Settings**, **General**, **Keyboard**, **Keyboards**, **Add New Keyboard**, **CC Yapboard**.
 4. Tap **CC Yapboard** in that list and turn on **Allow Full Access**. The mic key needs it.
@@ -31,7 +31,7 @@ When you sign it, keep the keyboard extension. Some signers offer to strip exten
 
 It runs OpenAI's Whisper Large v3 Turbo on the phone through [WhisperKit](https://github.com/argmaxinc/argmax-oss-swift). Measured on a Mac with the app's own code, on 40 LibriSpeech clips (678 words):
 
-| Model | Download | Words wrong |
+| Model | Model size | Words wrong |
 |---|---|---|
 | Most accurate | 626 MB | 3.7% |
 | Quick | about 150 MB | 8.6% |
@@ -40,7 +40,7 @@ Those are clean audiobook recordings. Loud rooms, music and people talking over 
 
 ## Privacy
 
-Nothing you type or say leaves the phone. The app goes online only to download the speech model.
+Nothing you type or say leaves the phone. The offline IPA includes the models and tokenizers. Standard source builds download models on first use.
 
 ## Build it
 
@@ -50,7 +50,7 @@ You need a Mac with Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGe
 mkdir -p build && xcodegen && open Yapboard.xcodeproj
 ```
 
-Pushing a `v*` tag builds the IPA and publishes a release.
+For an offline build, extract the SpeechModels folder from Payload/Yapboard.app in the offline release into the repository root. Run `bash build-offline.sh`. The standard tag workflow builds the smaller download-on-demand IPA.
 
 ## Credits
 

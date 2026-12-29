@@ -164,7 +164,9 @@ final class AppModel: ObservableObject {
             return true
         } catch {
             phase = .idle
-            problem = "The speech model didn't load. Check your connection and try again. (\(error.localizedDescription))"
+            let failure = error as NSError
+            let stage = Scribe.bundled(model) == nil ? "setup" : "offline load"
+            problem = "\(model.name) \(stage) failed. \(failure.localizedDescription) (\(failure.domain) \(failure.code)). Try the other model under Accuracy."
             return false
         }
     }

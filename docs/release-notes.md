@@ -1,16 +1,9 @@
-An iPhone keyboard that turns what you type or say into Gen Z. By **Cutthroat Carnivore**.
+## CC Yapboard 1.0.1 · Offline
 
-**Install:** download `CC-Yapboard.ipa` below, then sign and install it with Feather, Sideloadly or AltStore. Needs iOS 17 or newer. The IPA is unsigned, so it won't install until you sign it.
+Download **CC-Yapboard-Offline-1.0.1.ipa** below. Both Quick and Most Accurate now ship with their tokenizer files, so you can start dictating without a separate model download. Model errors now identify the failing stage and error code.
 
-**Turn it on:** Settings, General, Keyboard, Keyboards, Add New Keyboard, **CC Yapboard**. Then tap it and turn on **Allow Full Access** so the mic key works.
+Requires iOS 17 or newer. Sign the IPA with your preferred sideloading tool and keep the keyboard extension. Open CC Yapboard and let the first model finish loading before leaving the app.
 
-**New in v2:** there's an emoji cheat sheet on the Vibe tab, and Unhinged picks its emoji by what you're saying. 😭 and 💀 for funny, 💔 for a letdown, 🫩 for so done. Messages about a death or serious illness get no jokes or emoji added.
+Both models passed a short speech test on macOS. Physical iPhone testing is pending.
 
-**What's in it**
-- Converts as you type, with Undo and three vibes: Lowkey, Highkey, Unhinged
-- **LET IT COOK** rewrites the whole message
-- Voice: tap the mic, talk, swipe back, tap **Drop it**
-- Transcribes audio and video files, with TXT and SRT export
-- Add your own slang or turn off what you hate
-
-The accurate speech model is a one-time 626 MB download inside the app. After that it works offline.
+SHA-256 `e36031a8d79a6e6d74c76f3746309f3bba067fd0d36124c522a2f8cf0867f001`

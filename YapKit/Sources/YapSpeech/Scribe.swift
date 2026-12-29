@@ -7,7 +7,10 @@ public enum YapModel: String, Codable, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public var name: String { self == .accurate ? "Most accurate" : "Quick" }
     public var detail: String {
-        self == .accurate ? "Whisper Large v3 Turbo, one 626 MB download" : "Whisper Base, about 150 MB, makes more mistakes"
+        if Scribe.bundled(self) != nil {
+            return self == .accurate ? "Whisper Large v3 Turbo · built in" : "Whisper Base · built in"
+        }
+        return self == .accurate ? "Whisper Large v3 Turbo, one 626 MB download" : "Whisper Base, about 150 MB, makes more mistakes"
     }
 }
 
@@ -43,7 +46,21 @@ public actor Scribe {
     public init(base: URL) { self.base = base }
 
     public static func isInstalled(_ model: YapModel, base: URL) -> Bool {
-        FileManager.default.fileExists(atPath: marker(model, base).path)
+        bundled(model) != nil || (FileManager.default.fileExists(atPath: marker(model, base).path)
+            && FileManager.default.fileExists(atPath: folder(model, base).path))
+    }
+
+    public static func bundled(_ model: YapModel) -> URL? {
+        #if os(macOS)
+        let root = ProcessInfo.processInfo.environment["YAP_MODELS"].map { URL(fileURLWithPath: $0) }
+        #else
+        let root = Bundle.main.resourceURL?.appendingPathComponent("SpeechModels")
+        #endif
+        guard let url = root?.appendingPathComponent(model.rawValue),
+              ["AudioEncoder.mlmodelc", "TextDecoder.mlmodelc", "MelSpectrogram.mlmodelc", "tokenizer.json", "tokenizer_config.json"].allSatisfy({
+                  FileManager.default.fileExists(atPath: url.appendingPathComponent($0).path)
+              }) else { return nil }
+        return url
     }
 
     private static func marker(_ model: YapModel, _ base: URL) -> URL { base.appendingPathComponent("\(model.rawValue).ready") }
@@ -60,6 +77,14 @@ public actor Scribe {
         if loaded == model, kit != nil { return }
         kit = nil
         loaded = nil
+        if let local = Self.bundled(model) {
+            progress(1)
+            kit = try await WhisperKit(WhisperKitConfig(
+                modelFolder: local.path, tokenizerFolder: local,
+                verbose: false, prewarm: false, load: true, download: false))
+            loaded = model
+            return
+        }
         try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         var url = base
         var values = URLResourceValues()
